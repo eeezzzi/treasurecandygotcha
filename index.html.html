@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TREASURE candy gotcha !</title>
+    <style>
+        /* 1. 펴진고딕 */
+        @font-face {
+            font-family: 'PyeojinGothic';
+            src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2504-1@1.0/PyeojinGothic-Bold.woff2') format('woff2');
+            font-weight: 700;
+            font-display: swap;
+        }
+
+        /* 2. 교보 손글씨 폰트 */
+        @font-face {
+            font-family: 'KyoboHandwriting2019';
+            src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/KyoboHand.woff') format('woff');
+            font-weight: normal;
+            font-display: swap;
+        }
+
+        /* 🎱 유리볼 안의 구슬 통통 튀는 애니메이션 */
+        @keyframes pop1 {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(-15px, -30px) rotate(45deg); }
+            50% { transform: translate(10px, 15px) rotate(-20deg); }
+            75% { transform: translate(-10px, -15px) rotate(30deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+        @keyframes pop2 {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(15px, -20px) rotate(-45deg); }
+            50% { transform: translate(-10px, -30px) rotate(20deg); }
+            75% { transform: translate(15px, 10px) rotate(-30deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        .is-spinning .gumball:nth-child(odd) { animation: pop1 0.3s infinite linear; }
+        .is-spinning .gumball:nth-child(even) { animation: pop2 0.25s infinite linear; }
+
+        /* 기계 전체 흔들리기 */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            20% { transform: translate(-2px, 0px) rotate(-2deg); }
+            40% { transform: translate(2px, -1px) rotate(2deg); }
+            60% { transform: translate(-2px, 1px) rotate(-2deg); }
+            80% { transform: translate(2px, 1px) rotate(2deg); }
+            100% { transform: translate(1px, -1px) rotate(0deg); }
+        }
+        .shake-animation { animation: shake 0.5s; }
+
+        /* 🔮 배출구에서 데굴데굴 굴러나오는 캡슐 */
+        #dispensed-candy {
+            position: absolute;
+            bottom: 12%; 
+            left: 50%; 
+            margin-left: -22.5px; 
+            width: 45px; height: 50px; 
+            background-color: #FFB6C1; 
+            border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+            box-shadow: inset 0 5px 10px rgba(255,255,255,0.7), 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 10; opacity: 0; transform-origin: center center;
+        }
+        #dispensed-candy::after {
+            content: ''; position: absolute; top: 50%; left: 0; width: 100%; height: 2px;
+            background: rgba(0,0,0,0.15); transform: translateY(-50%);
+        }
+
+        /* 🔮 리얼 물리엔진 바운스 굴러가기 */
+        @keyframes rollOut {
+            0% { transform: translate(0px, 0px) rotate(0deg) scale(0.5); opacity: 0; }
+            12% { transform: translate(0px, 40px) rotate(45deg) scale(1); opacity: 1; } 
+            28% { transform: translate(45px, 5px) rotate(135deg); opacity: 1; } 
+            45% { transform: translate(90px, 40px) rotate(220deg); opacity: 1; } 
+            60% { transform: translate(120px, 25px) rotate(280deg); opacity: 1; } 
+            75% { transform: translate(140px, 40px) rotate(320deg); opacity: 1; } 
+            85% { transform: translate(150px, 35px) rotate(340deg); opacity: 1; } 
+            100% { transform: translate(160px, 40px) rotate(360deg); opacity: 1; } 
+        }
+        .roll-animation { animation: rollOut 0.85s ease-out forwards; }
+
+        /* 🌟 화면 중앙 왕 캡슐 디자인 */
+        #center-capsule-box {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; justify-content: center; align-items: center; z-index: 60;
+        }
+        #center-capsule {
+            width: 120px; height: 130px; 
+            background-color: #FFB6C1; 
+            border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+            box-shadow: inset 0 15px 30px rgba(255,255,255,0.7), 0 10px 40px rgba(0,0,0,0.4);
+            position: relative;
+        }
+        #center-capsule::after {
+            content: ''; position: absolute; top: 50%; left: 0; width: 100%; height: 3px;
+            background: rgba(0,0,0,0.15); transform: translateY(-50%);
+        }
+
+        @keyframes centerShake {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            20% { transform: translateX(-10px) rotate(-15deg); }
+            40% { transform: translateX(10px) rotate(15deg); }
+            60% { transform: translateX(-10px) rotate(-15deg); }
+            80% { transform: translateX(10px) rotate(15deg); }
+        }
+        .center-shake-animation { animation: centerShake 0.4s ease-in-out infinite; }
+
+        @keyframes popEffect {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+        .pop-effect-animation { animation: popEffect 0.2s ease-out forwards; }
+
+        body {
+            margin: 0; padding: 0; background-color: #f0f8ff; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; height: 100vh;
+            font-family: 'PyeojinGothic', sans-serif; color: #333; overflow: hidden;
+        }
+        h1 { color: #0080ff; font-size: 28px; margin-bottom: 20px; font-weight: 700; }
+        
+        .machine-container { 
+            position: relative; 
+            width: 320px; 
+            display: flex; flex-direction: column; align-items: center; 
+        }
+        .machine-img {
+            width: 100%; 
+            display: block;
+            pointer-events: none; 
+            z-index: 1;
+        }
+
+        /* 📸 기계 이미지 위에 투명하게 올라갈 유리볼 영역 */
+        .glass-globe {
+            position: absolute;
+            top: 13%; 
+            left: 14%;
+            width: 72%;
+            height: 40%;
+            background: transparent; 
+            border-radius: 50%;
+            z-index: 2;
+            overflow: hidden; /* 밖으로 튀어나온 거 싹둑 자르기! */
+        }
+
+        /* 🔴 여기가 핵심! 구슬들을 좌표로 예쁘게 피라미드 쌓기! 🔴 */
+        .gumball {
+            position: absolute; /* 절대 위치 지정! */
+            width: 35px; height: 35px; 
+            border-radius: 50%;
+            box-shadow: inset -5px -5px 10px rgba(0,0,0,0.2), inset 5px 5px 10px rgba(255,255,255,0.7);
+        }
+        
+        /* 1층 (바닥에 4개) */
+        .gumball:nth-child(1) { background-color: #ADD8E6; bottom: 8px; left: 27%; z-index: 4;} 
+        .gumball:nth-child(2) { background-color: #FFFACD; bottom: 15px; left: 44%; z-index: 4;} 
+        .gumball:nth-child(3) { background-color: #E0FFFF; bottom: 8px; left: 60%; z-index: 4;} 
+        
+        /* 2층 (그 위에 3개, 살짝 겹치게!) */
+        .gumball:nth-child(4) { background-color: #D8BFD8; bottom: 33px; left: 18%; z-index: 3;} 
+        .gumball:nth-child(5) { background-color: #FFE4B5; bottom: 31px; left: 34%; z-index: 5;} 
+        .gumball:nth-child(6) { background-color: #B0E0E6; bottom: 30px; left: 51%; z-index: 3;}
+        .gumball:nth-child(7) { background-color: #FAF0E6; bottom: 35px; left: 68%; z-index: 5;} 
+
+        
+        /* 3층 (그 위에 2개) */
+        .gumball:nth-child(8) { background-color: #F4C2C2; bottom: 58px; left: 20%; z-index: 2;} 
+        .gumball:nth-child(9) { background-color: #AEC6CF; bottom: 60px; left: 35%; z-index: 5.5;}
+        .gumball:nth-child(10) { background-color: #CDB4DB; bottom: 58px; left: 52%; z-index: 2;}
+        .gumball:nth-child(11) { background-color: #C1E1C1; bottom: 58px; left: 67%; z-index: 6;}
+
+        /* 4층 (맨 꼭대기 1개) */
+         .gumball:nth-child(12) { background-color: #98FB98; bottom: 80px; left: 25%; z-index: 2;}
+ .gumball:nth-child(13) { background-color: #CDB4DB; bottom: 75px; left: 42%; z-index: 2;}
+ .gumball:nth-child(14) { background-color: #FAFAD2; bottom: 78px; left: 58%; z-index: 2;}
+
+
+        /* 투명 터치 영역 (돌리기 버튼) */
+        .crank-btn {
+            position: absolute;
+            bottom: 30.5%; 
+            left: 50.4%;
+            transform: translateX(-50%);
+            width: 60px; 
+            height: 20px; 
+            background-color: rgba(255, 255, 255, 0.15); 
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 20px; 
+            cursor: pointer;
+            z-index: 5;
+            animation: pulse 1.5s infinite; 
+        }
+        .crank-btn:active { 
+            background-color: rgba(255, 255, 255, 0.4);
+            transform: translateX(-50%) scale(0.95);
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.6); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 255, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+
+        #result-modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+            width: auto; background: transparent; padding: 0; border-radius: 0;
+            text-align: center; box-shadow: none;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 100;
+        }
+        #result-modal.show { transform: translate(-50%, -50%) scale(1); }
+        
+        #result-image {
+            width: 250px; height: 250px; object-fit: contain; margin: 0 auto 20px auto; 
+            filter: drop-shadow(0px 10px 15px rgba(0,0,0,0.4)); 
+            display: none; 
+        }
+
+        .close-btn {
+            background: #ff4757; color: white; border: none; padding: 10px 30px; border-radius: 20px;
+            font-size: 18px; font-weight: bold; cursor: pointer; font-family: 'KyoboHandwriting2019', sans-serif; 
+        }
+        #overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); display: none; z-index: 50; 
+        }
+
+    /* 🌟 진열장(콜렉션) 디자인 추가! 🌟 */
+        #collection-board {
+            margin-top: 20px;
+            width: 300px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            text-align: center;
+            z-index: 10;
+        }
+        #collection-board h2 {
+            font-size: 16px; 
+            color: #ff4757; 
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+        #collection-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            min-height: 45px; /* 빈칸일때 높이 유지 */
+        }
+        .collected-item {
+            width: 45px; 
+            height: 45px;
+            border-radius: 50%;
+            object-fit: contain;
+            background: white;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+            animation: popIn 0.3s ease-out; /* 새로 들어올 때 뿅! */
+        }
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+</style>
+</head>
+<body>
+
+    <h1>TREASURE candy gotcha !</h1>
+
+    <div class="machine-container" id="gumball-machine">
+        <img src="machine.png" class="machine-img" alt="가챠 기계">
+
+        <div class="glass-globe">
+            <div class="gumball"></div><div class="gumball"></div>
+            <div class="gumball"></div><div class="gumball"></div>
+            <div class="gumball"></div><div class="gumball"></div>
+            <div class="gumball"></div><div class="gumball"></div>
+            <div class="gumball"></div><div class="gumball"></div>
+            <div class="gumball"></div><div class="gumball"></div>
+            <div class="gumball"></div><div class="gumball"></div>
+        </div>
+        
+        <button class="crank-btn" onclick="turnCrank()" id="crank" aria-label="돌리기"></button>
+        
+        <div id="dispensed-candy"></div>
+    </div>
+
+    <div id="overlay"></div>
+
+    <div id="center-capsule-box">
+        <div id="center-capsule"></div>
+    </div>
+
+    <div id="result-modal">
+        <img id="result-image" src="" alt="멤버 사탕">
+        <br>
+        <button class="close-btn" onclick="closeModal()">닫기</button>
+    </div>
+
+<div id="collection-board">
+        <h2>💎 CANDY ! 💎</h2>
+        <div id="collection-list">
+            </div>
+    </div>
+
+    <script>
+        const treasures = [
+            { name: "최현석", img: "d.png", color: "#FFB6C1" },
+            { name: "지훈", img: "i.png", color: "#ADD8E6" },
+            { name: "요시", img: "j.png", color: "#FFFACD" },
+            { name: "준규", img: "c.png", color: "#E0FFFF" },
+            { name: "윤재혁", img: "b.png", color: "#D8BFD8" },
+            { name: "아사히", img: "e.png", color: "#FFE4B5" },
+            { name: "도영", img: "f.png", color: "#B0E0E6" },
+            { name: "하루토", img: "g.png", color: "#F0E68C" },
+            { name: "박정우", img: "a.png", color: "#FAF0E6" },
+            { name: "소정환", img: "h.png", color: "#FFDAB9" } 
+        ];
+
+        const machine = document.getElementById('gumball-machine');
+        const crank = document.getElementById('crank');
+        const modal = document.getElementById('result-modal');
+        const overlay = document.getElementById('overlay');
+        const resultImage = document.getElementById('result-image');
+        const dispensedCandy = document.getElementById('dispensed-candy'); 
+        const centerCapsuleBox = document.getElementById('center-capsule-box');
+        const centerCapsule = document.getElementById('center-capsule');
+        
+        let isSpinning = false;
+
+        function turnCrank() {
+            if (isSpinning) return;
+            isSpinning = true;
+
+            // 기계도 흔들고, 구슬도 CSS 애니메이션으로 통통 튀게 만듦!
+            machine.classList.add('shake-animation');
+            document.querySelector('.glass-globe').classList.add('is-spinning');
+
+            setTimeout(() => {
+                machine.classList.remove('shake-animation');
+                document.querySelector('.glass-globe').classList.remove('is-spinning');
+
+                const randomIndex = Math.floor(Math.random() * treasures.length);
+                const picked = treasures[randomIndex];
+
+                dispensedCandy.style.backgroundColor = picked.color;
+                dispensedCandy.classList.add('roll-animation');
+
+                setTimeout(() => {
+                    overlay.style.display = 'block'; 
+                    centerCapsuleBox.style.display = 'flex'; 
+                    centerCapsule.style.backgroundColor = picked.color; 
+                    
+                    centerCapsule.classList.add('center-shake-animation');
+
+                    setTimeout(() => {
+                        centerCapsule.classList.remove('center-shake-animation');
+                        centerCapsule.classList.add('pop-effect-animation'); 
+                        
+                        setTimeout(() => {
+                            centerCapsuleBox.style.display = 'none';
+                            centerCapsule.classList.remove('pop-effect-animation');
+                            
+                            showResult(picked); 
+                            
+                            dispensedCandy.classList.remove('roll-animation');
+                            isSpinning = false;
+                        }, 200);
+
+                    }, 1000); 
+
+                }, 900); 
+
+            }, 600);
+        }
+
+       function showResult(picked) {
+            resultImage.src = picked.img; 
+            resultImage.style.display = 'block'; 
+            modal.classList.add('show');
+
+            // 🚨 뽑은 멤버 콜렉션에 추가하고 화면 업데이트! 🚨
+            myCollection.push(picked);
+            updateCollection();
+        }
+
+        // 🚨 진열장에 뽑은 사탕 띄워주는 새로운 함수! 🚨
+        function updateCollection() {
+            collectionList.innerHTML = ''; // 화면 한번 비우고
+            myCollection.forEach(item => {
+                const img = document.createElement('img');
+                img.src = item.img;
+                img.className = 'collected-item';
+                img.alt = item.name;
+                img.title = item.name; // 마우스 올리면 멤버 이름 뜸!
+                collectionList.appendChild(img);
+            });
+        }
+
+        function closeModal() {
+            modal.classList.remove('show');
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                resultImage.style.display = 'none';
+            }, 300);
+        }
+
+// 기존에 있던 변수들 밑에 추가!
+        let myCollection = []; // 뽑은 멤버 저장할 배열
+        const collectionList = document.getElementById('collection-list');
+
+    </script>
+</body>
+</html>
